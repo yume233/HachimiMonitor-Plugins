@@ -1,0 +1,9 @@
+[package]
+name = "agy-quota"
+version = "0.1.0"
+edition = "2024"
+description = "HachimiMonitor plugin for Antigravity (agy) 5-hour and weekly quota monitoring"
+
+[dependencies]
+hachimi-plugin-sdk = { git = "https://github.com/yume233/HachimiMonitor", package = "hachimi-plugin-sdk" }
+serde_json = "1.0"

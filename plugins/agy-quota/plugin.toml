@@ -1,0 +1,92 @@
+id = "agy-quota"
+name = "AGY 额度监控"
+version = "0.1.0"
+author = "HachimiMonitor"
+description = "读取 Antigravity (agy) 五小时滚动额度与周额度，支持任务栏百分比热度与进度条显示、重置倒计时与高使用率桌面通知。"
+entry = "agy-quota.exe"
+min_interval_ms = 2000
+max_memory_mb = 256
+
+permissions = [
+  "bar_metrics",
+  "popover_cards",
+  "custom_settings_window",
+  "filesystem_plugin_data",
+  "notifications",
+  "clipboard_write",
+  "process_spawn",
+]
+
+[[bar_metrics]]
+id = "agy_5h"
+label = "A5H"
+display_name = "AGY 5小时额度"
+
+[[bar_metrics]]
+id = "agy_weekly"
+label = "AWK"
+display_name = "AGY 周额度"
+
+[[settings_schema]]
+key = "display_mode"
+label = "百分比显示口径"
+description = "used_pct 显示已用百分比（0% 绿/白 → 100% 红，推荐配合热度/进度模式）；remaining_pct 显示剩余百分比"
+kind = "select"
+default = "used_pct"
+options = ["used_pct", "remaining_pct"]
+
+[[settings_schema]]
+key = "model_group"
+label = "监控模型分组"
+description = "gemini 固定监控 Gemini 模型池（推荐）；claude 监控 Claude/GPT 模型池；worst_group 取使用率最高的单一模型池"
+kind = "select"
+default = "gemini"
+options = ["gemini", "claude", "worst_group"]
+
+[[settings_schema]]
+key = "refresh_interval_s"
+label = "后台刷新间隔 (秒)"
+description = "插件在后台异步执行 agy usage --json 或读取快照文件的周期（15–300 秒）"
+kind = "number"
+default = 60.0
+min = 15.0
+max = 300.0
+step = 15.0
+
+[[settings_schema]]
+key = "show_decimal"
+label = "显示小数位"
+description = "任务栏与卡片百分比保留 1 位小数（例如 15.4%）"
+kind = "toggle"
+default = false
+
+[[settings_schema]]
+key = "alert_enabled"
+label = "高额度使用通知"
+description = "5小时额度或周额度已用比例达到阈值时发送桌面通知"
+kind = "toggle"
+default = false
+
+[[settings_schema]]
+key = "alert_threshold_pct"
+label = "告警阈值 (已用 %)"
+description = "触发桌面通知的已用百分比阈值"
+kind = "number"
+default = 85.0
+min = 50.0
+max = 99.0
+step = 5.0
+
+[[settings_schema]]
+key = "agy_path"
+label = "自定义 agy 路径"
+description = "留空则自动从注册表 PATH 与常见目录查找；如需指定，请点击右下角打开数据目录编辑 config.toml"
+kind = "text"
+default = ""
+
+[[settings_schema]]
+key = "json_file_path"
+label = "自定义额度 JSON 文件"
+description = "可选：填入本地 JSON 快照路径时优先读取该文件，无需调用 agy CLI（在 config.toml 中编辑）"
+kind = "text"
+default = ""

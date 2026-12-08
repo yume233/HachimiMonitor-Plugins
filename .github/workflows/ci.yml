@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Validate plugin manifests
+        shell: pwsh
+        run: |
+          $manifests = Get-ChildItem -Path "plugins" -Filter "plugin.toml" -Recurse
+          if (-not $manifests) { throw "No plugin.toml found under plugins/" }
+          foreach ($m in $manifests) {
+            $raw = Get-Content -Raw -Path $m.FullName -Encoding UTF8
+            foreach ($field in @("id", "name", "version", "entry")) {
+              if ($raw -notmatch "(?m)^$field\s*=\s*`"([^`"]+)`"") {
+                throw "Missing required field '$field' in $($m.FullName)"
+              }
+            }
+            Write-Host "Validated $($m.FullName)"
+          }
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --workspace --verbose
+
+      - name: Check release compilation
+        run: cargo check --workspace --release

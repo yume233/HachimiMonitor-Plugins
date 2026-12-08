@@ -1,0 +1,113 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0; leave empty for date-based tag)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run workspace tests
+        run: cargo test --workspace --verbose
+
+      - name: Build release binaries
+        run: cargo build --workspace --release
+
+      - name: Package plugin release artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $allStage = "dist\all-bundle"
+          New-Item -ItemType Directory -Force -Path $allStage | Out-Null
+
+          $pluginDirs = Get-ChildItem -Path "plugins" -Directory | Where-Object {
+            Test-Path (Join-Path $_.FullName "plugin.toml")
+          }
+          if (-not $pluginDirs) { throw "No plugins found under plugins/" }
+
+          foreach ($dir in $pluginDirs) {
+            $manifestPath = Join-Path $dir.FullName "plugin.toml"
+            $raw = Get-Content -Raw -Path $manifestPath -Encoding UTF8
+            if ($raw -notmatch '(?m)^id\s*=\s*"([^"]+)"') { throw "Missing id in $manifestPath" }
+            $id = $Matches[1]
+            if ($raw -notmatch '(?m)^entry\s*=\s*"([^"]+)"') { throw "Missing entry in $manifestPath" }
+            $entry = $Matches[1]
+
+            $binPath = Join-Path "target\release" $entry
+            if (-not (Test-Path $binPath)) { throw "Built binary not found: $binPath" }
+
+            $singleRoot = "dist\single-$id"
+            $singlePluginDir = Join-Path $singleRoot $id
+            $allPluginDir = Join-Path $allStage $id
+            New-Item -ItemType Directory -Force -Path $singlePluginDir | Out-Null
+            New-Item -ItemType Directory -Force -Path $allPluginDir | Out-Null
+
+            foreach ($dest in @($singlePluginDir, $allPluginDir)) {
+              Copy-Item -Force $binPath (Join-Path $dest $entry)
+              Copy-Item -Force $manifestPath (Join-Path $dest "plugin.toml")
+              $readme = Join-Path $dir.FullName "README.md"
+              if (Test-Path $readme) {
+                Copy-Item -Force $readme (Join-Path $dest "README.md")
+              }
+              Copy-Item -Force "LICENSE" (Join-Path $dest "LICENSE")
+            }
+
+            Compress-Archive -Path $singlePluginDir -DestinationPath "dist\$id-windows-x64.zip" -Force
+            Write-Host "Packaged dist\$id-windows-x64.zip"
+          }
+
+          Compress-Archive -Path "$allStage\*" -DestinationPath "dist\HachimiMonitor-Plugins-all-windows-x64.zip" -Force
+
+          $zips = Get-ChildItem -Path "dist" -Filter "*.zip" | Sort-Object Name
+          $hashes = @()
+          foreach ($z in $zips) {
+            $h = (Get-FileHash -Algorithm SHA256 $z.FullName).Hash.ToLower()
+            $hashes += "$h  $($z.Name)"
+          }
+          $hashes -join "`n" | Set-Content -Path "dist\SHA256SUMS.txt" -Encoding utf8
+
+      - name: Resolve release tag
+        id: release_tag
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+          } elseif ("${{ inputs.tag }}" -ne "") {
+            $tag = "${{ inputs.tag }}"
+          } else {
+            $tag = "v$(Get-Date -Format 'yyyy.MM.dd-HHmm')"
+          }
+          Write-Host "Release tag: $tag"
+          "tag_name=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_tag.outputs.tag_name }}
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
