@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "plugins/agy-quota",
+    "plugins/cpu-power",
 ]
 resolver = "3"
 

@@ -1,0 +1,56 @@
+id = "cpu-power"
+name = "CPU 功耗监控"
+version = "0.1.0"
+author = "HachimiMonitor"
+description = "通过宿主 PawnIO RAPL 遥测实时监控 CPU 封装功耗（W），支持峰值统计、剪贴板复制与高功耗桌面通知。"
+entry = "cpu-power.exe"
+min_interval_ms = 1000
+max_memory_mb = 64
+
+permissions = [
+  "bar_metrics",
+  "popover_cards",
+  "custom_settings_window",
+  "read_host_metrics",
+  "notifications",
+  "clipboard_write",
+]
+
+[[bar_metrics]]
+id = "cpu_pkg_power"
+label = "CPW"
+display_name = "CPU 功耗"
+
+[[settings_schema]]
+key = "tdp_w"
+label = "TDP 参考功耗 (W)"
+description = "用于计算进度条比例与任务栏热力变色上限"
+kind = "number"
+default = 105.0
+min = 35.0
+max = 300.0
+step = 5.0
+
+[[settings_schema]]
+key = "show_decimal"
+label = "显示小数位"
+description = "任务栏与卡片数值显示 1 位小数（例如 48.2W）"
+kind = "toggle"
+default = false
+
+[[settings_schema]]
+key = "alert_enabled"
+label = "高功耗桌面通知"
+description = "CPU 封装功耗超过阈值时发送桌面告警通知"
+kind = "toggle"
+default = false
+
+[[settings_schema]]
+key = "alert_threshold_w"
+label = "告警阈值 (W)"
+description = "触发高功耗通知的瓦数阈值"
+kind = "number"
+default = 120.0
+min = 45.0
+max = 300.0
+step = 5.0

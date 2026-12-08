@@ -11,6 +11,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpu-power"
+version = "0.1.0"
+dependencies = [
+ "hachimi-plugin-sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "hachimi-plugin-sdk"
 version = "0.2.0"
 source = "git+https://github.com/yume233/HachimiMonitor#ecebc017928436b45fe7178ad083d980cbe424e3"

@@ -28,6 +28,7 @@
 | 插件名称 | 插件 ID | 说明 | 任务栏项 | 文档 | 下载 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **AGY 额度监控** | `agy-quota` | 读取 Antigravity (`agy`) 五小时滚动额度与周额度，支持百分比热度/进度条、重置倒计时与高使用率桌面通知 | `A5H` · `AWK` | [README](plugins/agy-quota/README.md) | [Releases](https://github.com/yume233/HachimiMonitor-Plugins/releases/latest) |
+| **CPU 功耗监控** | `cpu-power` | 通过宿主 PawnIO RAPL 遥测实时监控 CPU 封装功耗（W），支持峰值/均值统计、剪贴板复制与高功耗桌面通知 | `CPW` | [README](plugins/cpu-power/README.md) | [Releases](https://github.com/yume233/HachimiMonitor-Plugins/releases/latest) |
 
 ---
 
