@@ -28,7 +28,7 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-const CLI_TIMEOUT: Duration = Duration::from_secs(15);
+const CLI_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DisplayMode {
@@ -265,7 +265,8 @@ fn fetch_quota_once(
 }
 
 fn run_agy_command(exe: &Path, args: &[&str], user_env: &UserEnv) -> Result<String, String> {
-    let mut cmd = if is_batch_script(exe) {
+    let is_batch = is_batch_script(exe);
+    let mut cmd = if is_batch {
         let comspec = std::env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".to_string());
         let mut c = Command::new(comspec);
         c.arg("/C").arg(exe).args(args);
@@ -276,7 +277,8 @@ fn run_agy_command(exe: &Path, args: &[&str], user_env: &UserEnv) -> Result<Stri
         c
     };
 
-    cmd.stdin(Stdio::null())
+    cmd.current_dir(std::env::temp_dir())
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
@@ -293,8 +295,17 @@ fn run_agy_command(exe: &Path, args: &[&str], user_env: &UserEnv) -> Result<Stri
     if let Some(lad) = &user_env.local_app_data {
         cmd.env("LOCALAPPDATA", lad);
     }
-    if let Some(path_str) = joined_path_env(user_env) {
-        cmd.env("PATH", path_str);
+    if is_batch {
+        if let Some(path_str) = joined_path_env(user_env) {
+            cmd.env("PATH", path_str);
+        }
+    } else {
+        // Keep PATH minimal for native agy.exe so it does not spawn global MCP/git helper
+        // tools (e.g. uvx, git) that allocate visible console windows on Windows 11.
+        let sys32 = std::env::var("SystemRoot")
+            .map(|sr| format!(r"{sr}\System32"))
+            .unwrap_or_else(|_| r"C:\Windows\System32".to_string());
+        cmd.env("PATH", sys32);
     }
 
     let mut child = cmd
